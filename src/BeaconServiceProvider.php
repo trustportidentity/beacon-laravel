@@ -27,6 +27,23 @@ class BeaconServiceProvider extends ServiceProvider
         $this->app->singleton(BeaconManager::class, function ($app) {
             return new BeaconManager($app->make(BeaconClient::class));
         });
+
+        $this->app->singleton(DefenderClient::class, function ($app) {
+            $config = $app['config']['beacon'];
+            $def = $config['defender'] ?? [];
+            return new DefenderClient(
+                apiKey: $config['api_key'] ?? '',
+                serviceName: $config['service_name'] ?? config('app.name', 'laravel-service'),
+                ingestUrl: $config['ingest_url'] ?? 'http://localhost:8443',
+                enabled: (bool) ($def['enabled'] ?? true),
+                simulated: (bool) ($def['simulated'] ?? false),
+                syncIntervalSeconds: (int) ($def['sync_interval'] ?? 15),
+                blockStatusCode: (int) ($def['block_status_code'] ?? 403),
+                reconThreshold: (int) ($def['recon_threshold'] ?? 20),
+                reconWindowSeconds: (int) ($def['recon_window_seconds'] ?? 300),
+                localBanSeconds: (int) ($def['local_ban_seconds'] ?? 900),
+            );
+        });
     }
 
     public function boot(): void
@@ -64,10 +81,15 @@ class BeaconServiceProvider extends ServiceProvider
         if (!method_exists($kernel, 'pushMiddleware')) {
             return;
         }
-        if (method_exists($kernel, 'hasMiddleware') && $kernel->hasMiddleware(BeaconMiddleware::class)) {
-            return;
+        if (!(method_exists($kernel, 'hasMiddleware') && $kernel->hasMiddleware(BeaconMiddleware::class))) {
+            $kernel->pushMiddleware(BeaconMiddleware::class);
         }
-        $kernel->pushMiddleware(BeaconMiddleware::class);
+
+        if (($config['defender']['enabled'] ?? true) && method_exists($kernel, 'prependMiddleware')) {
+            if (!(method_exists($kernel, 'hasMiddleware') && $kernel->hasMiddleware(DefenderMiddleware::class))) {
+                $kernel->prependMiddleware(DefenderMiddleware::class);
+            }
+        }
     }
 
     /**

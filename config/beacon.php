@@ -31,6 +31,17 @@ return [
     // Requests matching these patterns (Request::is) are not traced: health checks and similar noise.
     'ignore_paths' => array_filter(explode(',', (string) env('BEACON_IGNORE_PATHS', 'up,health,api/health'))),
 
+    // TrustPort Beacon AI Defender active firewall & bot arrest
+    'defender' => [
+        'enabled' => (bool) env('BEACON_DEFENDER_ENABLED', true),
+        'simulated' => (bool) env('BEACON_DEFENDER_SIMULATED', false),
+        'sync_interval' => (int) env('BEACON_DEFENDER_SYNC_INTERVAL', 15),
+        'block_status_code' => (int) env('BEACON_DEFENDER_BLOCK_STATUS', 403),
+        'recon_threshold' => (int) env('BEACON_DEFENDER_RECON_THRESHOLD', 20),
+        'recon_window_seconds' => (int) env('BEACON_DEFENDER_RECON_WINDOW', 300),
+        'local_ban_seconds' => (int) env('BEACON_DEFENDER_LOCAL_BAN_SECONDS', 900),
+    ],
+
     // Nightwatch-grade automatic event watchers
     'watchers' => [
         'queries' => (bool) env('BEACON_WATCH_QUERIES', true),
